@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធគ្រប់គ្រងពិន្ទុសិស្សប្រចាំខែ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Khmer&family=Moul&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body { font-family: 'Khmer', sans-serif; }
+        .title-moul { font-family: 'Moul', serif; }
+        .editable-input {
+            border: none;
+            border-bottom: 2px dotted #1e3a8a;
+            text-align: center;
+            font-weight: bold;
+            color: #1e3a8a;
+            background: transparent;
+        }
+        .editable-input:focus {
+            outline: none;
+            border-bottom: 2px solid #ef4444;
+        }
+        /* ស្ទីលសម្រាប់លាក់ពេល Print ឬ Export PDF */
+        .no-print { display: block; }
+        .html2pdf__page-break { page-break-before: always; }
+    </style>
+</head>
+<body class="bg-gray-100 p-6">
+
+    <div class="max-w-7xl mx-auto mb-6 no-print" id="inputSection">
+        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+            <h3 class="font-bold text-blue-900 mb-3 text-lg">➕ បន្ថែមសិស្សថ្មី</h3>
+            <form id="studentForm" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <input type="text" id="name" placeholder="ឈ្មោះសិស្ស (Name)" class="p-2 border rounded" required>
+                <select id="sex" class="p-2 border rounded" required>
+                    <option value="">ភេទ (Sex)</option>
+                    <option value="M">M</option>
+                    <option value="F">F</option>
+                </select>
+                <input type="number" id="homework" placeholder="Homework" min="0" class="p-2 border rounded" required>
+                <input type="number" id="dictation" placeholder="Dictation" min="0" class="p-2 border rounded" required>
+                <input type="number" id="video" placeholder="Video" min="0" class="p-2 border rounded" required>
+                <input type="number" id="exam" placeholder="Exam" min="0" class="p-2 border rounded" required>
+                <input type="number" id="exercise" placeholder="Exercise" min="0" class="p-2 border rounded" required>
+                <input type="number" id="sentence" placeholder="Sentence" min="0" class="p-2 border rounded" required>
+                <input type="number" id="absent" placeholder="Absent" min="0" class="p-2 border rounded" required>
+                <button type="submit" class="bg-blue-950 text-white font-bold p-2 rounded hover:bg-blue-900 transition col-span-2 md:col-span-1">➔ បញ្ចូល</button>
+            </form>
+        </div>
+
+        <div class="flex gap-3">
+            <button onclick="downloadExcel()" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded flex items-center gap-2 transition">
+                📊 ទាញយកជា Excel (.xlsx)
+            </button>
+            <button onclick="downloadPDF()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded flex items-center gap-2 transition">
+                📄 ទាញយកជា PDF (.pdf)
+            </button>
+        </div>
+    </div>
+
+    <div id="printArea" class="max-w-7xl mx-auto bg-white p-8 rounded-lg shadow-md">
+        
+        <div class="flex flex-col items-center text-center mb-8 border-b-2 border-blue-900 pb-6">
+            <h1 class="title-moul text-xl text-blue-900 mb-1">សាលារៀន សហគមន៍យើង I</h1>
+            <p class="text-red-500 font-bold text-sm mb-1">我们社区 | 学校</p>
+            <p class="text-blue-900 font-semibold tracking-wider text-xs mb-6">SALAREAN SAHAKUM YEURNG I</p>
+            
+            <div class="text-2xl font-black tracking-widest text-gray-800 mb-3 uppercase">
+                MONTHLY EXAM OF <input type="text" id="headerMonth" placeholder="ឧទាហរណ៍៖ JUNE 2026" class="editable-input w-64 text-xl">
+            </div>
+            <div class="text-lg font-bold text-gray-700 mb-2">
+                Time : <input type="text" id="headerTime" placeholder="ឧទាហរណ៍៖ 90 Minutes" class="editable-input w-48 text-base">
+            </div>
+            <div class="text-lg font-bold text-gray-700">
+                CLASS NAME : <input type="text" id="headerClass" placeholder="ឧទាហរណ៍៖ Grade 12A" class="editable-input w-60 text-base">
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table id="scoreTable" class="w-full table-auto border-collapse border border-gray-300 text-center text-sm">
+                <thead>
+                    <tr class="bg-blue-950 text-white font-semibold">
+                        <th class="border border-gray-300 p-2 bg-yellow-500 text-slate-900 font-bold w-12">N.0</th>
+                        <th class="border border-gray-300 p-2 min-w-[150px]">Name</th>
+                        <th class="border border-gray-300 p-2 w-12">Sex</th>
+                        <th class="border border-gray-300 p-2">Homework</th>
+                        <th class="border border-gray-300 p-2">Dictation</th>
+                        <th class="border border-gray-300 p-2">Video</th>
+                        <th class="border border-gray-300 p-2">Exam</th>
+                        <th class="border border-gray-300 p-2">Exercise</th>
+                        <th class="border border-gray-300 p-2">Sentence</th>
+                        <th class="border border-gray-300 p-2 text-red-500">Absent</th>
+                        <th class="border border-gray-300 p-2 bg-blue-900 font-bold">Total</th>
+                        <th class="border border-gray-300 p-2 bg-green-700 font-bold text-white w-16">Rank</th>
+                        <th class="border border-gray-300 p-2 w-16" id="actionHeader">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="studentTableBody" class="font-medium">
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        // ទិន្នន័យគំរូដំបូង
+        let students = [
+            { id: 1, name: "Keo Thida", sex: "F", homework: 95, dictation: 95, video: 90, exam: 88, exercise: 94, sentence: 96, absent: 1 },
+            { id: 2, name: "Sok Dara", sex: "M", homework: 85, dictation: 90, video: 80, exam: 75, exercise: 88, sentence: 92, absent: 0 },
+            { id: 3, name: "Nguon Rotha", sex: "M", homework: 70, dictation: 65, video: 75, exam: 60, exercise: 70, sentence: 68, absent: 3 }
+        ];
+
+        const studentForm = document.getElementById('studentForm');
+        const studentTableBody = document.getElementById('studentTableBody');
+
+        function updateTable() {
+            students.forEach(student => {
+                student.total = student.homework + student.dictation + student.video + student.exam + student.exercise + student.sentence;
+            });
+
+            students.forEach(student => {
+                student.rank = students.filter(s => s.total > student.total).length + 1;
+            });
+
+            studentTableBody.innerHTML = "";
+            students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.className = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+                
+                // ➔ គន្លឹះ៖ ត្រង់ចំណុច Rank គឺបង្ហាញតែលេខសុទ្ធ (student.rank) ប៉ុណ្ណោះ
+                row.innerHTML = `
+                    <td class="border border-gray-300 p-2 font-bold bg-yellow-100">${index + 1}</td>
+                    <td class="border border-gray-300 p-2 text-left px-4 font-semibold text-gray-800">${student.name}</td>
+                    <td class="border border-gray-300 p-2">${student.sex}</td>
+                    <td class="border border-gray-300 p-2">${student.homework}</td>
+                    <td class="border border-gray-300 p-2">${student.dictation}</td>
+                    <td class="border border-gray-300 p-2">${student.video}</td>
+                    <td class="border border-gray-300 p-2 font-semibold">${student.exam}</td>
+                    <td class="border border-gray-300 p-2">${student.exercise}</td>
+                    <td class="border border-gray-300 p-2">${student.sentence}</td>
+                    <td class="border border-gray-300 p-2 text-red-600 font-bold">${student.absent}</td>
+                    <td class="border border-gray-300 p-2 bg-blue-50 text-blue-900 font-bold">${student.total}</td>
+                    <td class="border border-gray-300 p-2 bg-green-50 text-green-700 font-black text-base">${student.rank}</td>
+                    <td class="border border-gray-300 p-2 action-cell">
+                        <button onclick="deleteStudent(${student.id})" class="text-red-500 hover:text-red-700 font-bold">លុប</button>
+                    </td>
+                `;
+                studentTableBody.appendChild(row);
+            });
+        }
+
+        studentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const newStudent = {
+                id: Date.now(),
+                name: document.getElementById('name').value,
+                sex: document.getElementById('sex').value,
+                homework: parseFloat(document.getElementById('homework').value) || 0,
+                dictation: parseFloat(document.getElementById('dictation').value) || 0,
+                video: parseFloat(document.getElementById('video').value) || 0,
+                exam: parseFloat(document.getElementById('exam').value) || 0,
+                exercise: parseFloat(document.getElementById('exercise').value) || 0,
+                sentence: parseFloat(document.getElementById('sentence').value) || 0,
+                absent: parseInt(document.getElementById('absent').value) || 0
+            };
+            
+            students.push(newStudent);
+            updateTable();
+            studentForm.reset(); // សម្អាតទិន្នន័យពី Form ភ្លាមៗក្រោយបញ្ចូលរួច
+        });
+
+        function deleteStudent(id) {
+            if(confirm("តើអ្នកពិតជាចង់លុបទិន្នន័យសិស្សម្នាក់នេះមែនទេ?")) {
+                students = students.filter(student => student.id !== id);
+                updateTable();
+            }
+        }
+
+        // ➔ មុខងារទាញយកជា Excel
+        function downloadExcel() {
+            const table = document.getElementById('scoreTable');
+            const clonedTable = table.cloneNode(true);
+            
+            // លុបជួរឈរ Action (លុប) ចេញពី Excel មិនឱ្យជាប់ទៅឡើយ
+            clonedTable.getElementById('actionHeader').remove();
+            clonedTable.querySelectorAll('.action-cell').forEach(el => el.remove());
+
+            const mMonth = document.getElementById('headerMonth').value || '........................';
+            const mTime = document.getElementById('headerTime').value || '........................';
+            const mClass = document.getElementById('headerClass').value || '........................';
+
+            const wb = XLSX.utils.book_new();
+            const headerData = [
+                ["សាលារៀន សហគមន៍យើង I"],
+                ["我们社区 | 学校"],
+                ["SALAREAN SAHAKUM YEURNG I"],
+                ["MONTHLY EXAM OF: " + mMonth],
+                ["Time: " + mTime],
+                ["CLASS NAME: " + mClass],
+                []
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(headerData);
+            XLSX.utils.sheet_add_table(ws, clonedTable, { origin: "A8" });
+            XLSX.utils.book_append_sheet(wb, ws, "តារាងពិន្ទុ");
+            XLSX.writeFile(wb, `Monthly_Report_${mClass.replace(/\s+/g, '_')}.xlsx`);
+        }
+
+        // ➔ មុខងារទាញយកជា PDF (លុបចោលទាំងស្រុងនូវផ្នែកខាងលើ និង Action)
+        function downloadPDF() {
+            const element = document.getElementById('printArea');
+            
+            // លុបជួរឈរ Action (លុប) មុននឹងបង្កើត PDF
+            const actionHeader = document.getElementById('actionHeader');
+            const actionCells = document.querySelectorAll('.action-cell');
+            actionHeader.style.display = 'none';
+            actionCells.forEach(cell => cell.style.display = 'none');
+            
+            // ប្តូរប្រអប់ Input ទៅជាអក្សរធម្មតាបណ្តោះអាសន្ន
+            const inputs = element.querySelectorAll('.editable-input');
+            inputs.forEach(input => {
+                const span = document.createElement('span');
+                span.innerText = input.value || '........................';
+                span.className = 'temporary-text border-b border-dotted border-blue-900 px-2 font-bold text-blue-900';
+                input.parentNode.insertBefore(span, input);
+                input.style.display = 'none';
+            });
+
+            const opt = {
+                margin:       [10, 10, 10, 10],
+                filename:     'Monthly_Exam_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                // បន្ទាប់ពីទាញយករួច បង្ហាញអ្វីៗគ្រប់យ៉ាងមកធម្មតាវិញនៅលើ Screen browser
+                element.querySelectorAll('.temporary-text').forEach(el => el.remove());
+                inputs.forEach(input => input.style.display = 'inline-block');
+                actionHeader.style.display = '';
+                actionCells.forEach(cell => cell.style.display = '');
+            });
+        }
+
+        updateTable();
+    </script>
+</body>
+</html>
